@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GroupFlow demo video</title>
+<meta name="claude:search" content="A 75-second animated product demo for GroupFlow, a Chrome extension that posts to Facebook groups. It plays like a video with scenes showing group sync, the post editor, scheduling, live reports, scheduling from an AI chat, clearing pending posts and pricing. Green and white product-video style with play controls.">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly product explainer, confident and clear
+   IDEA: a screen-recorded product video, made as animation
+   PICTURE: the 16:9 video frame itself fills the page
+   COLOUR and TYPE: GroupFlow green #0f9d7a, ink #14182a, white; Plus Jakarta Sans
+   LAYOUT: video centred, controls under it */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f1,#0d1112);--ink:light-dark(#14182a,#e8ecef);--mu:light-dark(#5d6378,#9aa3ab)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,12px)}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 4px}
+p.sub{margin:0 0 18px;color:var(--mu)}
+.frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.18);background:#000}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+button{font:600 15px "Plus Jakarta Sans",system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid #0f9d7a;background:#0f9d7a;color:#fff;cursor:pointer}
+button.g{background:transparent;color:var(--ink)}
+button:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+input[type=range]{flex:1 1 240px;accent-color:#0f9d7a;height:44px}
+#time{font-variant-numeric:tabular-nums;color:var(--mu);white-space:nowrap}
+#msg{color:var(--mu);font-size:14px;margin-top:8px;min-height:20px}
+</style></head><body>
+<main>
+<h1>GroupFlow in 75 seconds</h1>
+<p class="sub">Animated product demo. Press play; use the voiceover script in the brief if you add narration.</p>
+<div class="frame"><canvas id="cv" width="1280" height="720" aria-label="GroupFlow demo animation"></canvas></div>
+<div class="bar">
+<button id="play">Play</button>
+<button id="restart" class="g">Restart</button>
+<input id="seek" type="range" min="0" max="75" step="0.1" value="0" aria-label="Seek">
+<span id="time">0:00 / 1:15</span>
+<button id="rec" class="g">Save as video (WebM)</button>
+</div>
+<div id="msg"></div>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),x=cv.getContext('2d');
+const W=1280,H=720,G='#0f9d7a',GD='#0b7d62',GS='#e3f6f0',INK='#14182a',MU='#5d6378',LN='#e6e8f0',BG='#fafbfd',RED='#e5484d',YEL='#f5a524';
+const F='"Plus Jakarta Sans",system-ui,sans-serif';
+const DUR=75;
+const SC=[ // start, end, caption
+ [0,6,'Write once. Post to all your groups.'],
+ [6,13,'Copy, paste, post… forty times?'],
+ [13,21,'GroupFlow finds every group you\'ve joined'],
+ [21,29,'Write your post once'],
+ [29,37,'Pick a time. It posts carefully, one group at a time'],
+ [37,45,'Watch each post go live, with screenshot proof'],
+ [45,54,'Or just ask Claude or ChatGPT'],
+ [54,61,'Pending list full? Clear it in one click'],
+ [61,67,'Nothing slips through'],
+ [67,75,'Start free today']];
+const GROUPS=['Pune Small Business Network','Mumbai Home Bakers','Online Coaches India','Ahmedabad Entrepreneurs','Women in Business Gujarat','Digital Marketing Learners','Bangalore Startups Hub','Handmade Sellers India','Yoga Teachers Community'];
+const ease=t=>t<0?0:t>1?1:1-Math.pow(1-t,3);
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+function rr(X,Y,w,h,r,fill,stroke){x.beginPath();x.roundRect(X,Y,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=2;x.stroke()}}
+function tx(s,X,Y,size,col,wt=600,al='left'){x.font=`${wt} ${size}px ${F}`;x.fillStyle=col;x.textAlign=al;x.textBaseline='alphabetic';x.fillText(s,X,Y)}
+function shadow(on){x.shadowColor=on?'rgba(20,24,42,.14)':'transparent';x.shadowBlur=on?30:0;x.shadowOffsetY=on?12:0}
+function logo(X,Y,s=1){rr(X,Y,40*s,40*s,11*s,G);tx('➤',X+20*s,Y+28*s,20*s,'#fff',800,'center');tx('Group',X+52*s,Y+29*s,26*s,INK,800);x.font=`800 ${26*s}px ${F}`;const w=x.measureText('Group').width;tx('Flow',X+52*s+w,Y+29*s,26*s,G,800)}
+function windowFrame(X,Y,w,h,title){shadow(1);rr(X,Y,w,h,16,'#fff');shadow(0);rr(X,Y,w,44,16,'#f1f3f7');x.fillStyle='#f1f3f7';x.fillRect(X,Y+28,w,16);
+ ['#ff5f57','#febc2e','#28c840'].forEach((c,i)=>{x.beginPath();x.arc(X+22+i*20,Y+22,6,0,7);x.fillStyle=c;x.fill()});tx(title,X+w/2,Y+28,15,MU,600,'center')}
+function check(X,Y,r,col){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.strokeStyle='#fff';x.lineWidth=r/4;x.lineCap='round';x.beginPath();x.moveTo(X-r*.45,Y);x.lineTo(X-r*.1,Y+r*.35);x.lineTo(X+r*.5,Y-r*.35);x.stroke()}
+function caption(t){const s=SC.find(s=>t>=s[0]&&t<s[1]);if(!s)return;const a=ease((t-s[0])/.5)*ease((s[1]-t)/.4);if(a<=0)return;x.globalAlpha=a;x.font=`700 30px ${F}`;const w=x.measureText(s[2]).width+56;rr(W/2-w/2,H-86,w,56,28,'rgba(20,24,42,.88)');tx(s[2],W/2,H-48,30,'#fff',700,'center');x.globalAlpha=1}
+function bg(){const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#f3faf7');g.addColorStop(1,'#e3f1ec');x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle='rgba(15,157,122,.07)';x.beginPath();x.arc(1120,90,260,0,7);x.fill();x.beginPath();x.arc(120,680,200,0,7);x.fill()}
+
+function s0(t){ // title
+ const a=ease(t/1);x.globalAlpha=a;logo(W/2-110,170,1.4);
+ tx('Write once. Post to',W/2,330,64,INK,800,'center');tx('all your Facebook groups.',W/2,410,64,G,800,'center');
+ tx('A Chrome extension for small businesses, coaches and creators',W/2,470,24,MU,600,'center');x.globalAlpha=1}
+function s1(t){ // problem
+ const n=Math.floor(cl(t*6,0,40));
+ for(let i=0;i<12;i++){const k=ease((t-i*.25)/.6);if(k<=0)continue;const col=i%4,row=Math.floor(i/4);const X=150+col*250+(row%2)*30,Y=110+row*130-(1-k)*30;x.globalAlpha=k;shadow(1);rr(X,Y,220,100,14,'#fff');shadow(0);
+  rr(X+16,Y+18,36,36,8,'#dfe5ee');rr(X+64,Y+22,130,12,6,'#dfe5ee');rr(X+64,Y+42,90,10,5,'#eef1f5');rr(X+16,Y+68,188,14,7,i<n/3.4?GS:'#f3f5f8');x.globalAlpha=1}
+ rr(W/2-150,500,300,70,35,'#fff',LN);tx(`${n} / 40 groups`,W/2,546,30,n>=40?RED:INK,800,'center');tx('⏱ about an hour of copy-paste',W/2,600,22,MU,600,'center')}
+function s2(t){ // sync groups
+ windowFrame(120,60,1040,520,'GroupFlow · All groups');tx('All groups',160,150,30,INK,800);
+ const shown=Math.floor(cl(t*1.6,0,9));rr(900,120,220,44,10,G);tx(t<5?'Syncing… '+shown*14:'126 groups synced',1010,149,17,'#fff',700,'center');
+ for(let i=0;i<9;i++){const k=ease((t-0.4-i*.45)/.5);if(k<=0)continue;const c=i%3,r=Math.floor(i/3);const X=160+c*330,Y=190+r*118;x.globalAlpha=k;rr(X,Y,310,100,12,'#fff',LN);
+  rr(X+16,Y+18,44,44,10,['#cfe9df','#f6e2c8','#dfe2f7'][i%3]);tx(GROUPS[i],X+72,Y+40,16,INK,700);tx((i%2?'Private':'Public')+' · '+[12,48,9,33,21,67,15,5,28][i]+'.'+(i+2)+'k members',X+72,Y+64,14,MU,600);
+  if(i<3){rr(X+16,Y+74,92,18,9,GS);tx('Coaching list',X+26,Y+88,12,GD,700)}x.globalAlpha=1}}
+function s3(t){ // editor
+ windowFrame(120,60,640,520,'Create post · Content');
+ ['B','I','U','S','🔗','🖼','😀','≡'].forEach((b,i)=>{rr(150+i*48,120,40,36,8,'#f3f5f8');tx(b,170+i*48,145,16,INK,700,'center')});
+ const msg='🎉 New batch of our online baking class starts 15 Jan! Learn cakes, breads & cookies from home. Only ₹1,999. Comment "INFO" and I\'ll send details 👇';
+ const n=Math.floor(cl((t-.3)*34,0,msg.length));const words=msg.slice(0,n).split(' ');let line='',Y=200;x.font=`500 20px ${F}`;
+ for(const w of words){if(x.measureText(line+w+' ').width>560){tx(line,150,Y,20,INK,500);line='';Y+=32}line+=w+' '}tx(line+(t%1<.5?'|':''),150,Y,20,INK,500);
+ const k=ease((t-4.6)/.6);x.globalAlpha=k;rr(150,400,180,120,12,'#f6e2c8');tx('🎂',240,478,50,INK,400,'center');rr(345,400,180,120,12,'#e8d8f3');tx('🍞',435,478,50,INK,400,'center');x.globalAlpha=1;
+ const k2=ease((t-5.4)/.6);x.globalAlpha=k2;shadow(1);rr(800,140,360,260,16,'#fff');shadow(0);tx('Post versions',830,186,22,INK,800);
+ ['Version 1 · friendly','Version 2 · short','Version 3 · question'].forEach((v,i)=>{rr(830,210+i*56,300,44,10,i==0?GS:'#f3f5f8');tx(v,848,238+i*56,16,i==0?GD:INK,700)});
+ tx('Each group sees something fresh',830,384,15,MU,600);x.globalAlpha=1}
+function s4(t){ // schedule & safety
+ windowFrame(120,60,1040,520,'Create post · Schedule');tx('Tomorrow, 10:00 AM',160,160,34,INK,800);tx('to 24 groups in "Coaching list"',160,196,20,MU,600);
+ const items=[['Random delay','45–120 s between groups'],['Posting hours','9 AM – 8 PM'],['Daily limit','20 posts a day'],['Auto-pause','if Facebook pushes back']];
+ items.forEach((it,i)=>{const k=ease((t-.5-i*.5)/.5);if(k<=0)return;x.globalAlpha=k;const X=160+(i%2)*490,Y=240+Math.floor(i/2)*90;rr(X,Y,460,72,12,'#fff',LN);check(X+36,Y+36,16,G);tx(it[0],X+66,Y+32,19,INK,700);tx(it[1],X+66,Y+56,16,MU,600);x.globalAlpha=1});
+ const L=160,R=1120,Y=470;x.strokeStyle=LN;x.lineWidth=6;x.lineCap='round';x.beginPath();x.moveTo(L,Y);x.lineTo(R,Y);x.stroke();
+ const prog=cl((t-3)/4.5,0,1);x.strokeStyle=G;x.beginPath();x.moveTo(L,Y);x.lineTo(L+(R-L)*prog,Y);x.stroke();
+ const stops=[0,.11,.27,.36,.52,.66,.74,.9,1];stops.forEach(s=>{const X=L+(R-L)*s;x.beginPath();x.arc(X,Y,s<=prog?11:8,0,7);x.fillStyle=s<=prog?G:'#cfd5de';x.fill()});
+ tx('one group at a time, with natural pauses',W/2,520,18,MU,600,'center')}
+function s5(t){ // live report + background window
+ windowFrame(120,60,700,520,'GroupFlow · Live log');tx('Live log',160,150,28,INK,800);
+ GROUPS.slice(0,6).forEach((g,i)=>{const done=t>.6+i*1.05,run=!done&&t>.6+(i-1)*1.05;const Y=180+i*62;rr(160,Y,620,50,10,done?'#f4fbf8':'#fff',LN);tx(g,180,Y+32,17,INK,700);
+  if(done){check(700,Y+25,13,G);tx('Posted',724,Y+31,14,GD,700)}else if(run){tx('Posting…',712,Y+31,14,YEL,700,'center')}else tx('Waiting',712,Y+31,14,MU,600,'center')});
+ const k=ease((t-1.5)/.6);x.globalAlpha=k;shadow(1);rr(860,90,300,230,14,'#fff');shadow(0);tx('📸 Screenshot',882,128,18,INK,700);rr(882,146,256,150,10,'#eef1f5');rr(898,160,40,40,20,'#cfe9df');rr(948,166,150,12,6,'#d9dee6');rr(948,186,100,10,5,'#e5e9ef');rr(898,214,224,64,8,'#f6e2c8');x.globalAlpha=1;
+ const k2=ease((t-3.5)/.6);x.globalAlpha=k2;rr(860,350,300,150,14,G);tx('Runs in its own',882,396,22,'#fff',800);tx('window. Your tabs',882,426,22,'#fff',800);tx('never switch.',882,456,22,'#fff',800);x.globalAlpha=1}
+function s6(t){ // AI chat
+ windowFrame(200,60,880,520,'Claude');
+ const u='Post this in my Coaching list tomorrow at 10am: "Free webinar this Sunday on growing your coaching business 🎯"';
+ const k=ease((t-.3)/.5);x.globalAlpha=k;x.font=`500 19px ${F}`;const lines=wrap(u,520);const h=lines.length*28+28;rr(1040-560,120,560,h,18,'#eef0f6');lines.forEach((l,i)=>tx(l,1040-540,150+i*28,19,INK,500));x.globalAlpha=1;
+ const k2=ease((t-2.2)/.5);if(k2>0){x.globalAlpha=k2;rr(240,140+h,330,40,20,'#f3f5f8');tx('⚙ GroupFlow · schedule_post',260,166+h,15,MU,600);x.globalAlpha=1}
+ const k3=ease((t-3.6)/.5);if(k3>0){x.globalAlpha=k3;const Y=200+h;rr(240,Y,620,150,18,'#fff',LN);check(274,Y+40,15,G);tx('Scheduled for tomorrow, 10:00 AM',300,Y+47,20,INK,700);
+  tx('24 groups in "Coaching list". GroupFlow will post them',262,Y+88,17,MU,600);tx('one by one with your usual delays and daily limit.',262,Y+114,17,MU,600);x.globalAlpha=1}
+ const k4=ease((t-5.6)/.6);if(k4>0){x.globalAlpha=k4;tx('Text posts · Chrome must be open · your safety settings still apply',W/2,560,16,MU,600,'center');x.globalAlpha=1}}
+function wrap(s,w){const out=[];let line='';for(const word of s.split(' ')){if(x.measureText(line+word).width>w){out.push(line.trim());line=''}line+=word+' '}out.push(line.trim());return out}
+function s7(t){ // pending cleanup
+ windowFrame(120,60,1040,520,'GroupFlow · Post history');
+ rr(160,120,960,190,14,'#effaf5',G);tx('Pending list full',190,166,24,GD,800);tx('3 groups won\'t take new posts until your old pending posts are removed.',190,200,18,INK,600);
+ const pressed=t>2;rr(190,230,280,52,12,pressed?GD:G);tx(pressed?'Deleting…':'Delete pending posts',330,263,18,'#fff',700,'center');
+ const p=cl((t-2.2)/3.5,0,1);rr(500,248,580,16,8,'#d6efe6');rr(500,248,580*p,16,8,G);tx(Math.round(p*11)+' deleted · '+Math.min(3,Math.floor(p*3.2))+' of 3 groups',500,296,15,MU,600);
+ ['Mumbai Home Bakers','Online Coaches India','Handmade Sellers India'].forEach((g,i)=>{const done=p>(i+1)/3.05;const Y=340+i*66;rr(160,Y,960,54,10,'#fff',LN);tx(g,186,Y+34,18,INK,700);tx(done?'Cleared':'Pending: 5 / 5',1000,Y+34,15,done?GD:YEL,700,'center');if(done)check(1080,Y+27,13,G)})}
+function s8(t){ // failed box + check group
+ windowFrame(120,60,1040,520,'GroupFlow · Post history');
+ const k=ease((t-.2)/.5);x.globalAlpha=k;rr(160,120,960,170,14,'#fdf0f0',RED);tx('2 posts failed',190,166,24,RED,800);tx('Open the groups to check, or retarget them in a new post.',190,200,18,INK,600);
+ [['Open failed groups',G],['Retarget these groups','#fff'],['Dismiss','#fff']].forEach((b,i)=>{const X=190+[0,220,460][i];const w=[205,225,120][i];rr(X,222,w,46,10,b[1],i?LN:null);tx(b[0],X+w/2,251,16,i?INK:'#fff',700,'center')});x.globalAlpha=1;
+ const k2=ease((t-2)/.5);x.globalAlpha=k2;rr(160,320,960,170,14,'#fff8eb',YEL);tx('Check group',190,364,22,'#a06a00',800);tx('Chrome restarted mid-post, so GroupFlow didn\'t post it twice.',190,398,18,INK,600);
+ [['Open group'],['It posted'],['Not posted']].forEach((b,i)=>{const X=190+i*170;rr(X,420,155,46,10,'#fff',LN);tx(b[0],X+77,449,16,INK,700,'center')});x.globalAlpha=1}
+function s9(t){ // pricing
+ const k=ease(t/.8);x.globalAlpha=k;logo(W/2-110,60,1.3);
+ shadow(1);rr(230,150,380,300,20,'#fff');rr(670,150,380,300,20,'#fff');shadow(0);x.strokeStyle=G;x.lineWidth=3;x.beginPath();x.roundRect(670,150,380,300,20);x.stroke();
+ tx('Free',260,200,24,INK,800);tx('₹0',260,262,52,INK,800);['Up to 5 posts a day','Every feature','No card needed'].forEach((s,i)=>{check(272,310+i*40,11,G);tx(s,294,316+i*40,18,INK,600)});
+ rr(690,134,130,30,15,G);tx('Most popular',755,155,14,'#fff',800,'center');
+ tx('Pro',700,200,24,INK,800);tx('₹1,499',700,262,52,INK,800);tx('/ month',890,262,20,MU,600);['Your own daily limit','No auto-renewal','7-day full refund'].forEach((s,i)=>{check(712,310+i*40,11,G);tx(s,734,316+i*40,18,INK,600)});
+ tx('kkrutiparekh.com/groupflow',W/2,530,34,GD,800,'center');tx('Not affiliated with Meta or Facebook',W/2,570,15,MU,600,'center');x.globalAlpha=1}
+const FN=[s0,s1,s2,s3,s4,s5,s6,s7,s8,s9];
+function draw(t){bg();const i=SC.findIndex(s=>t>=s[0]&&t<s[1]);const j=i<0?SC.length-1:i;const lt=t-SC[j][0];
+ const fade=Math.min(ease(lt/.45),ease((SC[j][1]-t)/.35)||(j==SC.length-1?1:0));x.save();x.globalAlpha=1;FN[j](lt);x.restore();
+ if(fade<1){x.fillStyle=`rgba(243,250,247,${1-fade})`;x.fillRect(0,0,W,H)}
+ caption(t);rr(0,H-6,W*(t/DUR),6,0,G)}
+
+let t=0,playing=false,last=0,rec=null;const play=document.getElementById('play'),seek=document.getElementById('seek'),time=document.getElementById('time'),msg=document.getElementById('msg');
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function frame(now){if(playing){t+=(now-last)/1000;if(t>=DUR){t=DUR-0.001;playing=false;play.textContent='Play';if(rec&&rec.state==='recording')rec.stop()}}last=now;draw(t);seek.value=t;time.textContent=fmt(t)+' / 1:15';requestAnimationFrame(frame)}
+play.addEventListener('click',()=>{if(t>=DUR-0.01)t=0;playing=!playing;play.textContent=playing?'Pause':'Play'});
+document.getElementById('restart').addEventListener('click',()=>{t=0;playing=true;play.textContent='Pause'});
+seek.addEventListener('input',()=>{t=+seek.value});
+document.getElementById('rec').addEventListener('click',()=>{
+ if(!cv.captureStream||!window.MediaRecorder){msg.textContent='This browser cannot record video. Open the file in Chrome.';return}
+ const type=['video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));const chunks=[];
+ rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:6e6});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ rec.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'});window.__demoBlob=blob;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='GroupFlow-demo.webm';document.body.appendChild(a);a.click();a.remove();msg.textContent='Saved GroupFlow-demo.webm ('+(blob.size/1e6).toFixed(1)+' MB). If nothing downloaded, this viewer blocks downloads: open the file in Chrome.'};
+ t=0;playing=true;play.textContent='Pause';rec.start(1000);msg.textContent='Recording… keep this tab in front for 75 seconds.'});
+document.fonts&&document.fonts.load(`800 20px "Plus Jakarta Sans"`).catch(()=>{});
+requestAnimationFrame(frame);
+}
+</script>
+</body></html>
